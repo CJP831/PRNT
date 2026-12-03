@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Task Manager{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #202938; background: #f4f6f9; }
+    header { background: #183153; color: white; padding: 1rem 2rem; }
+    header a { color: white; margin-right: 1rem; }
+    main { max-width: 1050px; margin: 2rem auto; padding: 0 1rem; }
+    .card { background: white; border: 1px solid #dce2e9; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+    table { width: 100%; border-collapse: collapse; background: white; }
+    th, td { padding: .7rem; border-bottom: 1px solid #dce2e9; text-align: left; vertical-align: top; }
+    th { background: #eaf0f6; }
+    .actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+    .messages { padding: 0; list-style: none; }
+    .messages li { padding: .75rem; background: #e5f5e9; margin: .5rem 0; }
+    .errorlist { color: #a12622; }
+    button, .button { padding: .45rem .7rem; border: 0; border-radius: 4px; background: #1d5e9e; color: white; cursor: pointer; text-decoration: none; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    form.inline { display: inline; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Task Manager</strong>
+    {% if user.is_authenticated %}
+      <nav aria-label="Main navigation">
+        <a href="{% url 'tasks:list' %}">All tasks</a>
+        <a href="{% url 'tasks:simple' %}">Simple view</a>
+        <a href="{% url 'tasks:mine' %}">My tasks</a>
+        <a href="{% url 'tasks:create' %}">Add task</a>
+        {% if user.is_staff %}
+          <a href="{% url 'tasks:completed' %}">Completed</a>
+          <a href="{% url 'tasks:register' %}">Register user</a>
+          <a href="{% url 'tasks:statistics' %}">Statistics</a>
+          <a href="{% url 'tasks:reports' %}">Reports</a>
+        {% endif %}
+        <span>Signed in as {{ user.username }}</span>
+        <form class="inline" method="post" action="{% url 'tasks:logout' %}">
+          {% csrf_token %}
+          <button type="submit">Log out</button>
+        </form>
+      </nav>
+    {% endif %}
+  </header>
+  <main>
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li>{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <h1>{% block heading %}Task Manager{% endblock %}</h1>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

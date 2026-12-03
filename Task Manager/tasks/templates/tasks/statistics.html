@@ -1,0 +1,34 @@
+{% extends "tasks/base.html" %}
+
+{% block title %}Statistics | Task Manager{% endblock %}
+{% block heading %}System Statistics{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <h2>All tasks</h2>
+    <p>Total: {{ stats.total }} | Completed: {{ stats.completed }} |
+      Incomplete: {{ stats.incomplete }} | Overdue: {{ stats.overdue }}</p>
+    <p>Completed: {{ stats.completed_percent|floatformat:1 }}% |
+      Incomplete: {{ stats.incomplete_percent|floatformat:1 }}% |
+      Overdue: {{ stats.overdue_percent|floatformat:1 }}%</p>
+  </section>
+  <h2>By user</h2>
+  <table>
+    <thead>
+      <tr><th>User</th><th>Total</th><th>Completed</th><th>Incomplete</th><th>Overdue</th></tr>
+    </thead>
+    <tbody>
+      {% for row in user_stats %}
+        <tr>
+          <td>{{ row.user.username }}</td>
+          <td>{{ row.total }}</td>
+          <td>{{ row.completed }}</td>
+          <td>{{ row.incomplete }}</td>
+          <td>{{ row.overdue }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">No users found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

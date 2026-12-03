@@ -1,0 +1,15 @@
+{% extends "tasks/base.html" %}
+
+{% block title %}Delete task | Task Manager{% endblock %}
+{% block heading %}Delete task{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <p>Delete "{{ task.title }}" assigned to {{ task.assigned_to.username }}?</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit">Delete task</button>
+      <a href="{% url 'tasks:list' %}">Cancel</a>
+    </form>
+  </section>
+{% endblock %}

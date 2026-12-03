@@ -1,0 +1,22 @@
+services:
+  task-manager:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: task-manager:latest
+    environment:
+      DJANGO_SECRET_KEY: "${DJANGO_SECRET_KEY:-django-insecure-local-development-only}"
+      DJANGO_DEBUG: "1"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
+    command:
+      - sh
+      - -c
+      - python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - task-manager-data:/app/data
+
+volumes:
+  task-manager-data:

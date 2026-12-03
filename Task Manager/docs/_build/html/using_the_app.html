@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Using the application &#8212; Task Manager Documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/classic.css?v=2bf1fcf8" />
+
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="prev" title="Getting started" href="getting_started.html" />
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="getting_started.html" title="Getting started"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="index.html">Task Manager Documentation</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Using the application</a></li>
+      </ul>
+    </div>
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+
+  <section id="using-the-application">
+<h1>Using the application<a class="headerlink" href="#using-the-application" title="Link to this heading">¶</a></h1>
+<section id="sign-in">
+<h2>Sign in<a class="headerlink" href="#sign-in" title="Link to this heading">¶</a></h2>
+<p>Sign in at the application home page. Users must be authenticated to view or
+manage tasks. Staff accounts can register additional users from the
+application’s user-registration page.</p>
+</section>
+<section id="tasks">
+<h2>Tasks<a class="headerlink" href="#tasks" title="Link to this heading">¶</a></h2>
+<p>Use <strong>All Tasks</strong> to browse the task list and <strong>My Tasks</strong> to see tasks assigned
+to your account. The simple task view provides a compact list. A task includes
+a title, description, assignee, assignment date, due date, and completion
+status.</p>
+<p>Signed-in users can create tasks. A user can edit an incomplete task or mark
+it complete only when that task is assigned to them. Marking a task complete
+uses the task’s completion action in the list. Staff members can delete tasks
+and view the completed-task list.</p>
+</section>
+<section id="staff-tools">
+<h2>Staff tools<a class="headerlink" href="#staff-tools" title="Link to this heading">¶</a></h2>
+<p>Staff members can register users, view task statistics, and open task and user
+reports. Reports are available in the browser and can be downloaded as plain
+text. These pages are not available to regular users.</p>
+</section>
+<section id="import-legacy-data">
+<h2>Import legacy data<a class="headerlink" href="#import-legacy-data" title="Link to this heading">¶</a></h2>
+<p>The optional <code class="docutils literal notranslate"><span class="pre">import_legacy_data</span></code> management command imports the legacy
+<code class="docutils literal notranslate"><span class="pre">Code</span> <span class="pre">Files/user.txt</span></code> and <code class="docutils literal notranslate"><span class="pre">Code</span> <span class="pre">Files/tasks.txt</span></code> files. Run it after
+migrations:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">python manage.py import_legacy_data</span>
+</pre></div>
+</div>
+<p>The import stops if either file is missing or tasks already exist in the
+database. Legacy passwords are never imported; set a new password for each
+imported user before they sign in. Keep legacy files containing credentials
+private.</p>
+</section>
+<section id="tests">
+<h2>Tests<a class="headerlink" href="#tests" title="Link to this heading">¶</a></h2>
+<p>Run the application test suite from the project directory:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">python manage.py test</span>
+</pre></div>
+</div>
+</section>
+<section id="build-this-documentation">
+<h2>Build this documentation<a class="headerlink" href="#build-this-documentation" title="Link to this heading">¶</a></h2>
+<p>Install the documentation dependency and build HTML from the <code class="docutils literal notranslate"><span class="pre">docs</span></code>
+directory:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">python -m pip install -r docs/requirements.txt</span>
+<span class="go">python -m sphinx -E -W --keep-going -b html docs docs/_build/html</span>
+</pre></div>
+</div>
+<p>Open <code class="docutils literal notranslate"><span class="pre">docs/_build/html/index.html</span></code> to read the generated guide. The HTML
+output is kept inside <code class="docutils literal notranslate"><span class="pre">docs</span></code>.</p>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+  <div>
+    <h3><a href="index.html">Table of Contents</a></h3>
+    <ul>
+<li><a class="reference internal" href="#">Using the application</a><ul>
+<li><a class="reference internal" href="#sign-in">Sign in</a></li>
+<li><a class="reference internal" href="#tasks">Tasks</a></li>
+<li><a class="reference internal" href="#staff-tools">Staff tools</a></li>
+<li><a class="reference internal" href="#import-legacy-data">Import legacy data</a></li>
+<li><a class="reference internal" href="#tests">Tests</a></li>
+<li><a class="reference internal" href="#build-this-documentation">Build this documentation</a></li>
+</ul>
+</li>
+</ul>
+
+  </div>
+  <div>
+    <h4>Previous topic</h4>
+    <p class="topless"><a href="getting_started.html"
+                          title="previous chapter">Getting started</a></p>
+  </div>
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="_sources/using_the_app.rst.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div>
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="getting_started.html" title="Getting started"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="index.html">Task Manager Documentation</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Using the application</a></li>
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2026, Task Manager contributors.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>
