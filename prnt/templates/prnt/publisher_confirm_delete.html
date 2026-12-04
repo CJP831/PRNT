@@ -1,0 +1,14 @@
+{% extends "prnt/base.html" %}
+{% block title %}Delete publisher{% endblock %}
+{% block content %}
+<h1>Delete {{ publisher.name }}?</h1>
+<p>
+    Deleting a publisher removes its memberships and subscriptions.
+    Publishers with articles cannot be deleted.
+</p>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit">Delete publisher</button>
+    <a href="{% url 'publisher_detail' publisher.pk %}">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "prnt/base.html" %}
+{% block title %}Manage publishers{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1>Manage publishers</h1>
+    <a class="button" href="{% url 'publisher_create' %}">Create publisher</a>
+</div>
+<ul class="card-list">
+    {% for publisher in publishers %}
+        <li class="card">
+            <a href="{% url 'publisher_detail' publisher.pk %}"
+            >{{ publisher.name }}</a>
+        </li>
+    {% empty %}
+        <li>No publishers yet.</li>
+    {% endfor %}
+</ul>
+<h2>Editor profiles</h2>
+<p><a href="{% url 'profile_create' 'editor' %}">Create editor profile</a></p>
+<ul>
+    {% for editor in editors %}
+        <li>
+            {{ editor.name }}
+            <a href="{% url 'profile_update' 'editor' editor.pk %}">Edit</a>
+        </li>
+    {% empty %}
+        <li>No editor profiles yet.</li>
+    {% endfor %}
+</ul>
+<h2>Journalist profiles</h2>
+<p>
+    <a href="{% url 'profile_create' 'journalist' %}">
+        Create journalist profile
+    </a>
+</p>
+<ul>
+    {% for journalist in journalists %}
+        <li>
+            {{ journalist.name }}
+            <a href="{% url 'profile_update' 'journalist' journalist.pk %}">
+                Edit
+            </a>
+        </li>
+    {% empty %}
+        <li>No journalist profiles yet.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

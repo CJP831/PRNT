@@ -1,0 +1,13 @@
+{% extends "prnt/base.html" %}
+{% block title %}
+    {% if is_edit %}Edit{% else %}Create{% endif %} newsletter
+{% endblock %}
+{% block content %}
+<p><a href="{% url 'newsletter_list' %}">All newsletters</a></p>
+<h1>{% if is_edit %}Edit{% else %}Create{% endif %} newsletter</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save newsletter</button>
+</form>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "prnt/base.html" %}
+{% block title %}{% if is_edit %}Edit article{% else %}Create article{% endif %}{% endblock %}
+{% block content %}
+<p><a href="{% url 'article_list' %}">All articles</a></p>
+<h1>{% if is_edit %}Edit article{% else %}Create article{% endif %}</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">{% if is_edit %}Save changes{% else %}Create article{% endif %}</button>
+</form>
+{% endblock %}

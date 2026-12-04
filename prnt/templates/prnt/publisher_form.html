@@ -1,0 +1,13 @@
+{% extends "prnt/base.html" %}
+{% block title %}
+    {% if publisher %}Edit{% else %}Create{% endif %} publisher
+{% endblock %}
+{% block content %}
+<p><a href="{% url 'publisher_list' %}">Manage publishers</a></p>
+<h1>{% if publisher %}Edit{% else %}Create{% endif %} publisher</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save publisher</button>
+</form>
+{% endblock %}

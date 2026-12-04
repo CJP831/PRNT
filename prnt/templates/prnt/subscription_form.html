@@ -1,0 +1,11 @@
+{% extends "prnt/base.html" %}
+{% block title %}Subscriptions{% endblock %}
+{% block content %}
+<h1>Manage subscriptions</h1>
+<p>Select the publishers and journalists you want to follow.</p>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save subscriptions</button>
+</form>
+{% endblock %}

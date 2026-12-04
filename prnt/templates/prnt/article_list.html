@@ -1,0 +1,41 @@
+{% extends "prnt/base.html" %}
+{% block title %}Articles{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1>Articles</h1>
+    {% if can_review %}
+        <a class="button" href="{% url 'article_review_list' %}">
+            Review pending articles
+        </a>
+    {% endif %}
+    {% if can_create %}
+        <a class="button" href="{% url 'article_create' %}">Create article</a>
+    {% endif %}
+</div>
+<ul class="card-list">
+    {% for article in articles %}
+        <li class="card">
+            <h2>
+                <a href="{% url 'article_detail' article.pk %}"
+                >{{ article.title }}</a>
+            </h2>
+            <p class="meta">
+                {% if article.author %}
+                    By {{ article.author.name }}
+                {% endif %}
+                {% if article.publisher %}
+                    {% if article.author %}for{% else %}From{% endif %}
+                    {{ article.publisher.name }}
+                {% elif article.author %}
+                    (independent)
+                {% endif %}
+            </p>
+            {% if not article.approved %}
+                <span class="badge">Awaiting review</span>
+            {% endif %}
+        </li>
+    {% empty %}
+        <li class="card">No approved articles are available.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

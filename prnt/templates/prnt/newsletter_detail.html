@@ -1,0 +1,36 @@
+{% extends "prnt/base.html" %}
+{% block title %}{{ newsletter.title }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1>{{ newsletter.title }}</h1>
+    {% if can_edit %}
+        <a class="button" href="{% url 'newsletter_update' newsletter.pk %}">
+            Edit newsletter
+        </a>
+    {% endif %}
+    {% if can_delete %}
+        <a class="button" href="{% url 'newsletter_delete' newsletter.pk %}">
+            Delete newsletter
+        </a>
+    {% endif %}
+</div>
+<p>{{ newsletter.description }}</p>
+<p class="meta">
+    By {{ newsletter.author.name }} on {{ newsletter.created_at }}
+</p>
+<h2>Articles in this newsletter</h2>
+<ul class="card-list">
+    {% for article in newsletter.articles.all %}
+        <li class="card">
+            <h3>
+                <a href="{% url 'article_detail' article.pk %}"
+                >{{ article.title }}</a>
+            </h3>
+            <p>{{ article.content|truncatewords:45 }}</p>
+        </li>
+    {% empty %}
+        <li class="card">No approved articles are available.</li>
+    {% endfor %}
+</ul>
+<p><a href="{% url 'newsletter_list' %}">All newsletters</a></p>
+{% endblock %}

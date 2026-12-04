@@ -1,0 +1,34 @@
+{% extends "prnt/base.html" %}
+{% block title %}Review articles{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1>Articles awaiting review</h1>
+    <a href="{% url 'article_list' %}">All articles</a>
+</div>
+<ul class="card-list">
+    {% for article in articles %}
+        <li class="card">
+            <h2>{{ article.title }}</h2>
+            <p class="meta">
+                {% if article.author %}
+                    By {{ article.author.name }}
+                {% endif %}
+                {% if article.publisher %}
+                    {% if article.author %}for{% else %}From{% endif %}
+                    {{ article.publisher.name }}
+                {% elif article.author %}
+                    (independent)
+                {% endif %}
+            </p>
+            <div>{{ article.content|linebreaks }}</div>
+            <form method="post"
+                  action="{% url 'article_approve' article.pk %}">
+                {% csrf_token %}
+                <button type="submit">Approve article</button>
+            </form>
+        </li>
+    {% empty %}
+        <li class="card">No articles are awaiting review.</li>
+    {% endfor %}
+</ul>
+{% endblock %}
