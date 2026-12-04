@@ -65,9 +65,10 @@ publisher, or both through foreign keys.
 - MariaDB server and a database account (the default database). SQLite needs
   no separate server; see "Using SQLite instead" below.
 
-Run the following commands from the `news_app` project directory, which
-contains `manage.py` and `requirements.txt`. The examples use Windows
-PowerShell. If using a virtual environment, activate it in each new terminal.
+Run the following commands from the `PRNT` project directory, which contains
+`manage.py` and `requirements.txt`. From the repository root, enter it with
+`cd PRNT`. The examples use Windows PowerShell. If using a virtual
+environment, activate it in each new terminal.
 
 ## Installation and environment
 
@@ -95,7 +96,7 @@ python -c "from django.core.management.utils import get_random_secret_key; print
    instead". Configure email and the approval callback if needed.
 
 `python-dotenv` loads the project-root `.env` when Django starts. See
-[.env.example](.env.example) for the available database, email, and callback
+[.env.example](PRNT/.env.example) for the available database, email, and callback
 settings; leave secret values out of the example file.
 
 The repository ignores `.env`; do not commit it or share its contents. Process
