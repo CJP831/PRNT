@@ -1,0 +1,13 @@
+{% extends "prnt/base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<h1>Create an account</h1>
+<p>Choose a role when signing up: Reader, Editor, or Journalist. The role
+cannot be changed later; to use another role, register a new account.</p>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Create account</button>
+</form>
+<p>Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+{% endblock %}

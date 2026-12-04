@@ -1,0 +1,13 @@
+{% extends "prnt/base.html" %}
+{% block title %}
+    {% if profile %}Edit{% else %}Create{% endif %} {{ label }} profile
+{% endblock %}
+{% block content %}
+<p><a href="{% url 'publisher_list' %}">Manage publishers</a></p>
+<h1>{% if profile %}Edit{% else %}Create{% endif %} {{ label }} profile</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save profile</button>
+</form>
+{% endblock %}

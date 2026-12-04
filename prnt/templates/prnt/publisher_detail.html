@@ -1,0 +1,36 @@
+{% extends "prnt/base.html" %}
+{% block title %}{{ publisher.name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'publisher_list' %}">Manage publishers</a></p>
+<h1>{{ publisher.name }}</h1>
+<p>
+    <a href="{% url 'publisher_update' publisher.pk %}">Edit publisher</a> |
+    <a href="{% url 'publisher_delete' publisher.pk %}">Delete publisher</a>
+</p>
+<h2>Editors</h2>
+<ul>
+    {% for editor in publisher.editors.all %}
+        <li>
+            {{ editor.name }}
+            <a href="{% url 'profile_update' 'editor' editor.pk %}">
+                Edit profile
+            </a>
+        </li>
+    {% empty %}
+        <li>No editors assigned.</li>
+    {% endfor %}
+</ul>
+<h2>Journalists</h2>
+<ul>
+    {% for journalist in publisher.journalists.all %}
+        <li>
+            {{ journalist.name }}
+            <a href="{% url 'profile_update' 'journalist' journalist.pk %}">
+                Edit profile
+            </a>
+        </li>
+    {% empty %}
+        <li>No journalists assigned.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

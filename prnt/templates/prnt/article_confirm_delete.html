@@ -1,0 +1,11 @@
+{% extends "prnt/base.html" %}
+{% block title %}Delete article{% endblock %}
+{% block content %}
+<h1>Delete {{ article.title }}?</h1>
+<p>This cannot be undone.</p>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit">Delete article</button>
+    <a href="{% url 'article_detail' article.pk %}">Cancel</a>
+</form>
+{% endblock %}

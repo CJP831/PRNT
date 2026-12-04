@@ -1,0 +1,11 @@
+{% extends "prnt/base.html" %}
+{% block title %}Delete newsletter{% endblock %}
+{% block content %}
+<h1>Delete {{ newsletter.title }}?</h1>
+<p>The articles in this newsletter will not be deleted.</p>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit">Delete newsletter</button>
+    <a href="{% url 'newsletter_detail' newsletter.pk %}">Cancel</a>
+</form>
+{% endblock %}

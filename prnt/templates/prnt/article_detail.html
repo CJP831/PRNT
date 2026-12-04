@@ -1,0 +1,37 @@
+{% extends "prnt/base.html" %}
+{% block title %}{{ article.title }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'article_list' %}">All articles</a></p>
+<article>
+    <h1>{{ article.title }}</h1>
+    <p class="meta">
+        {% if article.author %}
+            By {{ article.author.name }}
+        {% endif %}
+        {% if article.publisher %}
+            {% if article.author %}for{% else %}From{% endif %}
+            {{ article.publisher.name }}
+        {% elif article.author %}
+            (independent)
+        {% endif %}
+    </p>
+    {% if not article.approved %}
+        <p><span class="badge">
+            {% if can_publish %}Unpublished{% else %}Awaiting review{% endif %}
+        </span></p>
+    {% endif %}
+    <div>{{ article.content|linebreaks }}</div>
+    {% if can_manage %}
+        <p>
+            <a href="{% url 'article_update' article.pk %}">Edit</a>
+            <a href="{% url 'article_delete' article.pk %}">Delete</a>
+        </p>
+    {% endif %}
+    {% if can_publish %}
+        <form method="post" action="{% url 'article_publish' article.pk %}">
+            {% csrf_token %}
+            <button type="submit">Publish article</button>
+        </form>
+    {% endif %}
+</article>
+{% endblock %}

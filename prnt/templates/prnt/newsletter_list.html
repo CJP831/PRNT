@@ -1,0 +1,26 @@
+{% extends "prnt/base.html" %}
+{% block title %}Newsletters{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1>Newsletters</h1>
+    {% if can_create %}
+        <a class="button" href="{% url 'newsletter_create' %}">
+            Create newsletter
+        </a>
+    {% endif %}
+</div>
+<ul class="card-list">
+    {% for newsletter in newsletters %}
+        <li class="card">
+            <h2>
+                <a href="{% url 'newsletter_detail' newsletter.pk %}">
+                    {{ newsletter.title }}
+                </a>
+            </h2>
+            <p class="meta">By {{ newsletter.author.name }}</p>
+        </li>
+    {% empty %}
+        <li class="card">No newsletters are available.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

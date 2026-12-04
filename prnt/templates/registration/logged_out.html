@@ -1,0 +1,7 @@
+{% extends "prnt/base.html" %}
+{% block title %}Logged out{% endblock %}
+{% block content %}
+<h1>Logged out</h1>
+<p>You have been logged out.</p>
+<p><a class="button" href="{% url 'login' %}">Log in again</a></p>
+{% endblock %}
