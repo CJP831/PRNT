@@ -116,6 +116,7 @@ class AccountRegistrationTests(TestCase):
                 self.assertTrue(response.wsgi_request.user.is_authenticated)
 
     def test_registration_rejects_duplicate_email_ignoring_case(self):
+        """Reject a new account whose email differs only by case."""
         get_user_model().objects.create_user(
             username='first',
             email='Shared@Example.com',
@@ -558,6 +559,7 @@ class RoleSubscriptionInvariantTests(TestCase):
         self.assertFalse(user.subscribed_journalists.exists())
 
     def test_migration_removes_only_journalist_subscription_links(self):
+        """Remove journalist links while preserving reader subscriptions."""
         publisher = Publisher.objects.create(name='Publisher')
         other = Journalist.objects.create(name='Other')
         reader = CustomUser.objects.create_user(username='legacy-reader')
@@ -1554,6 +1556,7 @@ class ArticleApprovalNotificationTests(TestCase):
         APPROVED_ARTICLE_API_TOKEN='',
     )
     def test_missing_notification_token_skips_callback_only(self):
+        """Keep approval successful when the callback token is missing."""
         with patch('prnt.signals.requests.post') as post:
             with self.assertLogs('prnt.signals', level='WARNING'):
                 with self.captureOnCommitCallbacks(execute=True):

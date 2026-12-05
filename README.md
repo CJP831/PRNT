@@ -3,9 +3,71 @@
 A Django news application with Reader, Editor, and Journalist accounts,
 publisher management, article approval, subscriptions, and a REST API.
 
+For the user guide, open [the generated documentation](PRNT/docs/_build/html/index.html).
+To rebuild it, first configure `.env` as described below, then run these
+commands from the `PRNT` directory:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m pip install -r docs\requirements.txt
+python -m sphinx -b html docs docs\_build\html
+```
+
 Readers follow publishers and journalists. Journalists submit articles and
 manage newsletters; editors review articles and manage publishers. The REST
 API provides token-authenticated article access.
+
+## Run with Docker
+
+Install Docker and start its daemon. From the `PRNT` directory, create and
+configure `.env` as described in **Installation and environment** below, then
+build the image:
+
+```powershell
+docker build -t prnt-news .
+```
+
+For a disposable local SQLite instance, run:
+
+```powershell
+docker run --rm -p 127.0.0.1:8001:8000 --env-file .env `
+    -e DB_ENGINE=sqlite prnt-news `
+    sh -c "python manage.py migrate && exec python manage.py runserver 0.0.0.0:8000"
+```
+
+Open `http://127.0.0.1:8001/`. Stop the container with Ctrl+C. Its SQLite
+database is deleted with the container; this command does not use or change
+the host's database. For MariaDB, provide connection settings reachable from
+the container instead of `127.0.0.1` and run migrations before starting the
+server. The image uses Django's development server and is not for production.
+
+## Secrets and reviewer access
+
+Reviewers can use SQLite and register their own test accounts through
+**Create account**; no shared passwords are required. Registration immediately
+grants the selected role, so use this development setup only in a trusted
+environment.
+
+Generate a unique Django key using the command in **Installation and
+environment** and place it in the local `.env` as `DJANGO_SECRET_KEY`. If
+using MariaDB, create a database user with a strong password and set
+`DB_PASSWORD` in `.env` as described in **MariaDB setup**. For real email,
+obtain SMTP credentials from your email provider and configure
+`EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` in `.env`; the default console
+email backend needs no credentials.
+
+An API token is optional unless you want to use the API or approval callback.
+After starting the server and registering an account, obtain a token using the
+credential prompt in the **API** section. For Docker, use port `8001` instead
+of `8000`. To enable the approval callback, place the token in the local
+`.env` as `APPROVED_ARTICLE_API_TOKEN` and restart the application. Tokens
+created in the disposable Docker database are lost when that container is
+removed, so use a persistent database when testing the callback across
+restarts.
+
+Never commit `.env`, passwords, tokens, databases, or credential text files.
+If a reviewer needs credentials, provide temporary access through a private
+channel rather than including secrets in a public submission.
 
 ## Design
 

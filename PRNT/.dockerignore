@@ -1,0 +1,14 @@
+.git
+.gitignore
+.vscode
+.env
+.env.*
+.venv
+venv
+env
+ENV
+__pycache__
+*.py[cod]
+db.sqlite3
+media
+docs

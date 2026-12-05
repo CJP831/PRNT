@@ -1,3 +1,5 @@
+"""Normalise account emails before enforcing uniqueness."""
+
 from collections import defaultdict
 
 from django.db import migrations, models
@@ -27,6 +29,7 @@ def normalise_emails(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    """Make account emails nullable and unique after normalisation."""
 
     dependencies = [
         ('prnt', '0002_customuser_subscribed_journalists_and_more'),

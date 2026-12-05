@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Using PRNT &#8212; PRNT  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="API guide" href="api.html" />
+    <link rel="prev" title="Getting started" href="getting_started.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="using-prnt">
+<h1>Using PRNT<a class="headerlink" href="#using-prnt" title="Link to this heading">¶</a></h1>
+<section id="accounts-and-roles">
+<h2>Accounts and roles<a class="headerlink" href="#accounts-and-roles" title="Link to this heading">¶</a></h2>
+<p>Choose a role when registering. An email address is required and must be
+unique, ignoring case. Roles cannot be changed later; register a separate
+account to use another role.</p>
+<ul class="simple">
+<li><p><strong>Reader:</strong> browse approved articles and newsletters, and manage
+subscriptions.</p></li>
+<li><p><strong>Journalist:</strong> create articles and newsletters, view and manage your own
+drafts, and publish your own independent articles.</p></li>
+<li><p><strong>Editor:</strong> review, approve, edit, and delete articles; manage newsletters,
+publishers, and profiles.</p></li>
+</ul>
+<p>Superusers can also use Django administration at <code class="docutils literal notranslate"><span class="pre">/admin/</span></code>. Registering as
+an editor does not grant Django admin access.</p>
+</section>
+<section id="read-and-subscribe">
+<h2>Read and subscribe<a class="headerlink" href="#read-and-subscribe" title="Link to this heading">¶</a></h2>
+<p>Open <strong>Articles</strong> or <strong>Newsletters</strong> to browse published content. As a reader,
+open <strong>Subscriptions</strong>, select publishers and journalists, and save. You will
+return to the article list. Only readers can manage subscriptions; journalists
+need a separate reader account to subscribe.</p>
+</section>
+<section id="create-and-publish-articles">
+<h2>Create and publish articles<a class="headerlink" href="#create-and-publish-articles" title="Link to this heading">¶</a></h2>
+<p>As a journalist, create an article and choose <strong>Independent</strong> or an associated
+publisher. Articles start as drafts. Publish your own independent article from
+its detail page; publisher articles must be approved by an editor. An editor
+can open <strong>Review articles</strong> to review and approve submissions.</p>
+<p>Assigning a different publisher to an approved article sends it back for
+review. Readers and other journalists see only approved articles.</p>
+</section>
+<section id="newsletters-and-publishers">
+<h2>Newsletters and publishers<a class="headerlink" href="#newsletters-and-publishers" title="Link to this heading">¶</a></h2>
+<p>Journalists can create and manage their own newsletters and select approved
+articles for them. Editors can manage newsletters, publishers, and profiles
+through the application. Publishers with articles cannot be deleted.</p>
+</section>
+<section id="notifications">
+<h2>Notifications<a class="headerlink" href="#notifications" title="Link to this heading">¶</a></h2>
+<p>Publication notifies subscribers. Email uses the console backend by default,
+so messages appear in the server terminal. Configure SMTP in <code class="docutils literal notranslate"><span class="pre">.env</span></code> to send
+real messages.</p>
+<p>The approval callback is optional. Set <code class="docutils literal notranslate"><span class="pre">APPROVED_ARTICLE_API_TOKEN</span></code> for the
+configured callback URL to enable it. If the token is missing, the callback is
+skipped but approval and subscriber emails still proceed. Email and callback
+failures are logged; check the logs and arrange retries if necessary.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">PRNT</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting started</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Using PRNT</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#accounts-and-roles">Accounts and roles</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#read-and-subscribe">Read and subscribe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#create-and-publish-articles">Create and publish articles</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#newsletters-and-publishers">Newsletters and publishers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#notifications">Notifications</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API guide</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="getting_started.html" title="previous chapter">Getting started</a></li>
+      <li>Next: <a href="api.html" title="next chapter">API guide</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, PRNT contributors.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/using_prnt.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
