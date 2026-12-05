@@ -626,7 +626,7 @@ class ReaderSubscriptionTests(TestCase):
         )
 
     def test_reader_updates_subscriptions_and_api_feed(self):
-        """Check saved selections, article redirects, and the subscriber feed."""
+        """Check selections, article redirects, and the subscriber feed."""
         self.client.force_login(self.reader)
         url = reverse('subscription_manage')
         self.assertContains(
@@ -672,7 +672,7 @@ class ReaderSubscriptionTests(TestCase):
         self.assertEqual(api.get(reverse('api-article-subscribed')).data, [])
 
     def test_invalid_selection_preserves_existing_subscriptions(self):
-        """Keep existing subscriptions and show errors for invalid selections."""
+        """Preserve subscriptions and show errors for invalid selections."""
         self.reader.subscribed_publishers.add(self.publisher)
         self.client.force_login(self.reader)
         response = self.client.post(reverse('subscription_manage'), {

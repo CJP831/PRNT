@@ -51,7 +51,5 @@ Tests use a separate database. With MariaDB, the account needs permission to
 create and remove the test database. If that database already exists,
 investigate before allowing Django to replace it.
 
-.. warning::
-
-   The provided settings are for development. Public registration immediately
-   grants the selected role; do not expose this setup to untrusted users.
+The provided settings are for development. Public registration immediately
+grants the selected role; do not expose this setup to untrusted users.
