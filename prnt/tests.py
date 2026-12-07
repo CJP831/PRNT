@@ -1,8 +1,11 @@
-"""Regression tests for prnt roles, publishing workflows, and APIs."""
+"""Tests for migrations, roles, publishing, notifications, and APIs."""
 
 from importlib import import_module
+import os
 from types import SimpleNamespace
+from unittest import skipUnless
 from unittest.mock import patch
+from uuid import uuid4
 
 import requests
 
@@ -13,12 +16,16 @@ from django.contrib.auth.models import Group, Permission
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
-from django.test import RequestFactory, TestCase, override_settings
+from django.db.migrations.executor import MigrationExecutor
+from django.test import (
+    RequestFactory, TestCase, TransactionTestCase, override_settings,
+)
 from django.urls import NoReverseMatch, reverse
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
 from .api_serializers import NewsletterSerializer, UserSerializer
+from .signals import deliver_approved_article
 from .views import _visible_articles
 from .models import (
     Article,
@@ -190,6 +197,98 @@ class AccountRegistrationTests(TestCase):
         self.assertFalse(
             get_user_model().objects.filter(username='').exists()
         )
+
+
+class EmailNormalizationMigrationTests(TransactionTestCase):
+    """Verify legacy account emails before the unique constraint is applied."""
+
+    migrate_from = ('prnt', '0002_customuser_subscribed_journalists_and_more')
+    migrate_to = ('prnt', '0003_customuser_unique_email')
+
+    def setUp(self):
+        """Rewind to the schema before email normalization."""
+        super().setUp()
+        executor = MigrationExecutor(connection)
+        # Fake the reverse of these data-only migrations; 0006 is irreversible.
+        executor.migrate(
+            [('prnt', '0005_article_author_and_publisher')], fake=True
+        )
+        executor = MigrationExecutor(connection)
+        executor.migrate([self.migrate_from])
+        self.old_apps = executor.loader.project_state([self.migrate_from]).apps
+        self.legacy_users = self.old_apps.get_model('prnt', 'CustomUser')
+
+    def tearDown(self):
+        """Remove test accounts and restore all migrations for later tests."""
+        self.legacy_users.objects.all().delete()
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
+        super().tearDown()
+
+    def test_rejects_duplicate_emails_without_normalizing_any_accounts(self):
+        """Reject collisions after normalization without updating accounts."""
+        first = self.legacy_users.objects.create(
+            username='first', email=' Shared@Example.com '
+        )
+        second = self.legacy_users.objects.create(
+            username='second', email='shared@example.com'
+        )
+
+        with self.assertRaisesRegex(
+            RuntimeError, 'Resolve duplicate account emails'
+        ):
+            MigrationExecutor(connection).migrate([self.migrate_to])
+
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(first.email, ' Shared@Example.com ')
+        self.assertEqual(second.email, 'shared@example.com')
+
+    def test_normalizes_addresses_and_blank_values(self):
+        """Normalize addresses and store all blank values as NULL."""
+        self.legacy_users.objects.create(
+            username='address', email=' Mixed@Example.com '
+        )
+        self.legacy_users.objects.create(username='empty', email='')
+        self.legacy_users.objects.create(username='spaces', email='   ')
+
+        MigrationExecutor(connection).migrate([self.migrate_to])
+        users = MigrationExecutor(connection).loader.project_state(
+            [self.migrate_to]
+        ).apps.get_model('prnt', 'CustomUser')
+        self.assertEqual(
+            users.objects.get(username='address').email, 'mixed@example.com'
+        )
+        self.assertIsNone(users.objects.get(username='empty').email)
+        self.assertIsNone(users.objects.get(username='spaces').email)
+
+
+class BlankEmailRepairMigrationTests(TransactionTestCase):
+    """Verify repair of databases that previously applied migration 0003."""
+
+    def test_repairs_whitespace_without_changing_valid_addresses(self):
+        """Replace only blank legacy email values."""
+        before = ('prnt', '0006_remove_journalist_subscriptions')
+        after = ('prnt', '0007_normalize_blank_emails')
+        executor = MigrationExecutor(connection)
+        executor.migrate([before])
+        users = executor.loader.project_state([before]).apps.get_model(
+            'prnt', 'CustomUser'
+        )
+        try:
+            users.objects.create(username='spaces', email='   ')
+            users.objects.create(username='empty', email=None)
+            users.objects.create(username='valid', email='user@example.com')
+
+            MigrationExecutor(connection).migrate([after])
+            self.assertIsNone(users.objects.get(username='spaces').email)
+            self.assertIsNone(users.objects.get(username='empty').email)
+            self.assertEqual(
+                users.objects.get(username='valid').email, 'user@example.com'
+            )
+        finally:
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes())
 
 
 class ArticleModelTests(TestCase):
@@ -406,7 +505,7 @@ class PublisherManagementTests(TestCase):
         )
 
     def test_create_edit_profiles_and_validate_account_role(self):
-        """Manage both profile types and reject accounts with the wrong role."""
+        """Manage profiles and reject accounts with the wrong role."""
         self.client.force_login(self.editor)
         for kind, model in (('editor', Editor), ('journalist', Journalist)):
             with self.subTest(kind=kind):
@@ -502,7 +601,7 @@ class FixedRoleTests(TestCase):
             user.save(update_fields=['role'])
 
     def test_only_superusers_are_staff(self):
-        """Remove staff status from ordinary users but retain superuser access."""
+        """Remove staff status from users while retaining superuser access."""
         editor = CustomUser.objects.create_user(
             username='ed', role=CustomUser.Role.EDITOR, is_staff=True
         )
@@ -616,7 +715,7 @@ class RoleSubscriptionInvariantTests(TestCase):
         self.assertTrue(reader.subscribed_journalists.filter(pk=other.pk))
 
     def test_editor_account_has_no_subscriptions_or_articles(self):
-        """Create an editor profile without subscriptions or authored articles."""
+        """Create an editor without subscriptions or authored articles."""
         user = CustomUser.objects.create_user(
             username='role-editor', role=CustomUser.Role.EDITOR
         )
@@ -748,7 +847,7 @@ class NewsletterAccessTests(TestCase):
     """Verify article and newsletter workflows across application roles."""
 
     def setUp(self):
-        """Create role accounts, approved and draft articles, and a newsletter."""
+        """Create accounts, approved and draft articles, and a newsletter."""
         user_model = get_user_model()
         self.journalist_user = user_model.objects.create_user(
             username='journalist',
@@ -788,7 +887,7 @@ class NewsletterAccessTests(TestCase):
         self.newsletter.articles.add(self.article)
 
     def test_newsletters_only_accept_approved_articles(self):
-        """Exclude and reject drafts in journalist and editor newsletter forms."""
+        """Exclude and reject drafts in both roles' newsletter forms."""
         self.client.force_login(self.journalist_user)
         response = self.client.get(reverse('newsletter_create'))
         self.assertContains(response, self.article.title)
@@ -1055,7 +1154,7 @@ class NewsletterAccessTests(TestCase):
         self.assertEqual(self.newsletter.author, self.other_journalist)
 
     def test_journalist_can_delete_only_own_newsletter(self):
-        """Require author ownership and confirmation while preserving articles."""
+        """Require author ownership and confirmation; preserve articles."""
         other_newsletter = Newsletter.objects.create(
             title='Another journalist', author=self.other_journalist,
         )
@@ -1234,7 +1333,11 @@ class ArticleReviewAccessTests(TestCase):
         self.client.force_login(self.journalist_user)
         response = self.client.post(
             reverse('article_update', args=[article.pk]),
-            {'title': article.title, 'content': article.content, 'approved': 'on'},
+            {
+                'title': article.title,
+                'content': article.content,
+                'approved': 'on',
+            },
         )
         self.assertRedirects(
             response, reverse('article_detail', args=[article.pk])
@@ -1243,7 +1346,7 @@ class ArticleReviewAccessTests(TestCase):
         self.assertFalse(article.approved)
 
     def test_publish_rejects_other_authors_and_publisher_articles(self):
-        """Reject journalist and reader requests to the legacy publish route."""
+        """Reject journalist and reader requests to the publish route."""
         journalist = Journalist.objects.get(user=self.journalist_user)
         publisher = Publisher.objects.create(name='Review publisher')
         associated = Article.objects.create(
@@ -1267,7 +1370,7 @@ class ArticleReviewAccessTests(TestCase):
         self.assertFalse(self.pending_article.approved)
 
     def test_assigning_publisher_after_publication_requires_review(self):
-        """Return an approved article to review when a publisher is assigned."""
+        """Return approved articles to review when assigned a publisher."""
         journalist = Journalist.objects.get(user=self.journalist_user)
         publisher = Publisher.objects.create(name='Review publisher')
         publisher.journalists.add(journalist)
@@ -1431,7 +1534,7 @@ class CustomUserRoleTests(TestCase):
     """Verify role groups, permissions, and profile relationships."""
 
     def test_recreated_role_group_receives_permissions(self):
-        """Restore journalist permissions when a deleted role group is recreated."""
+        """Restore journalist permissions when its role group is recreated."""
         Group.objects.get(name='Journalist').delete()
         user = get_user_model().objects.create_user(
             username='new-journalist',
@@ -1456,7 +1559,7 @@ class CustomUserRoleTests(TestCase):
         self.assertFalse(Journalist.objects.filter(user=user).exists())
 
     def test_roles_assign_the_expected_group_permissions(self):
-        """Assign each role its expected content permissions without staff access."""
+        """Assign role-specific content permissions without staff access."""
         user_model = get_user_model()
         role_expectations = (
             (
@@ -1583,7 +1686,7 @@ class ArticleApprovalNotificationTests(TestCase):
         APPROVED_ARTICLE_API_TOKEN='test-callback-token',
     )
     def test_journalist_approval_emails_subscribers_and_posts_once(self):
-        """Notify followers once when a journalist-authored article is approved."""
+        """Notify followers once when a journalist's article is approved."""
         with patch('prnt.signals.requests.post') as post:
             with self.captureOnCommitCallbacks(execute=True) as callbacks:
                 self.article.approved = True
@@ -1618,7 +1721,7 @@ class ArticleApprovalNotificationTests(TestCase):
         APPROVED_ARTICLE_API_TOKEN='test-callback-token',
     )
     def test_publisher_approval_emails_publisher_subscribers(self):
-        """Notify publisher subscribers after a publisher article is approved."""
+        """Notify publisher subscribers after an article is approved."""
         publisher = Publisher.objects.create(name='Daily News')
         subscriber = get_user_model().objects.create_user(
             username='publisher-subscriber',
@@ -1745,13 +1848,37 @@ class ArticleApprovalNotificationTests(TestCase):
         self.article.refresh_from_db()
         self.assertTrue(self.article.approved)
 
+    @override_settings(APPROVED_ARTICLE_API_TOKEN='test-callback-token')
+    def test_email_failure_is_logged_and_callback_still_runs(self):
+        """Preserve approval and attempt the callback when SMTP fails."""
+        with patch(
+            'prnt.signals.EmailMessage.send', side_effect=OSError('down')
+        ):
+            with patch('prnt.signals.requests.post') as post:
+                with self.assertLogs('prnt.signals', level='ERROR') as logs:
+                    with self.captureOnCommitCallbacks(execute=True):
+                        self.article.approved = True
+                        self.article.save(update_fields=['approved'])
+        self.assertIn('Could not email subscribers', logs.output[0])
+        post.assert_called_once()
+        self.article.refresh_from_db()
+        self.assertTrue(self.article.approved)
+
+    def test_missing_approved_article_is_logged(self):
+        """Handle an article deleted before its notification is delivered."""
+        article_id = self.article.pk
+        self.article.delete()
+        with self.assertLogs('prnt.signals', level='WARNING') as logs:
+            deliver_approved_article(article_id, 'default')
+        self.assertIn('no longer exists', logs.output[0])
+
     def test_notification_token_authenticates_with_callback(self):
         """Send a valid token when invoking the approval callback."""
         token = Token.objects.create(user=self.subscriber)
         api_client = APIClient()
 
         def post_callback(url, json, headers, timeout):
-            """Route the mocked outgoing callback through the local API client."""
+            """Route the mocked callback through the local API client."""
             return api_client.post(
                 reverse('api_approved_article'),
                 json,
@@ -1762,7 +1889,7 @@ class ArticleApprovalNotificationTests(TestCase):
         with override_settings(APPROVED_ARTICLE_API_TOKEN=token.key):
             with patch('prnt.signals.requests.post') as post:
                 def deliver(*args, **kwargs):
-                    """Validate the local callback and return the mock response."""
+                    """Validate the callback and return the mock response."""
                     response = post_callback(*args, **kwargs)
                     self.assertEqual(response.status_code, 202)
                     return post.return_value
@@ -1776,7 +1903,7 @@ class ArticleApprovalNotificationTests(TestCase):
         EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
     )
     def test_editor_approval_delivers_email_and_authenticated_callback(self):
-        """Deliver email and an authenticated callback after editor approval."""
+        """Deliver email and an authenticated callback on editor approval."""
         editor = CustomUser.objects.create_user(
             username='notification-editor', role=CustomUser.Role.EDITOR
         )
@@ -1789,7 +1916,7 @@ class ArticleApprovalNotificationTests(TestCase):
         )
 
         def deliver(url, json, headers, timeout):
-            """Validate callback arguments and dispatch to the local endpoint."""
+            """Validate arguments and dispatch to the local endpoint."""
             self.assertEqual(url, settings.APPROVED_ARTICLE_API_URL)
             self.assertEqual(timeout, 5)
             callback = api_client.post(
@@ -1816,6 +1943,56 @@ class ArticleApprovalNotificationTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].bcc, [self.subscriber.email])
         post.assert_called_once()
+
+
+@skipUnless(
+    os.environ.get('PRNT_TEST_SMTP_PORT')
+    and os.environ.get('PRNT_TEST_MAILPIT_HTTP_PORT'),
+    'Set PRNT_TEST_SMTP_PORT and PRNT_TEST_MAILPIT_HTTP_PORT to test SMTP.',
+)
+class SmtpIntegrationTests(TestCase):
+    """Verify SMTP delivery to Mailpit on loopback when both ports are set."""
+
+    def test_approval_sends_to_smtp_server(self):
+        """Send an approval email and inspect Mailpit's received messages."""
+        journalist = Journalist.objects.create(name='SMTP journalist')
+        subscriber = CustomUser.objects.create_user(
+            username='smtp-subscriber', email='subscriber@example.invalid'
+        )
+        subscriber.subscribed_journalists.add(journalist)
+        title = f'SMTP integration {uuid4().hex}'
+        article = Article.objects.create(
+            title=title, content='SMTP integration body', author=journalist
+        )
+        with override_settings(
+            EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',
+            EMAIL_HOST='127.0.0.1',
+            EMAIL_PORT=int(os.environ['PRNT_TEST_SMTP_PORT']),
+            EMAIL_HOST_USER='',
+            EMAIL_HOST_PASSWORD='',
+            EMAIL_USE_TLS=False,
+            EMAIL_USE_SSL=False,
+            DEFAULT_FROM_EMAIL='sender@example.invalid',
+            APPROVED_ARTICLE_API_TOKEN='',
+        ):
+            with self.assertLogs('prnt.signals', level='WARNING'):
+                with self.captureOnCommitCallbacks(execute=True):
+                    article.approved = True
+                    article.save(update_fields=['approved'])
+
+        response = requests.get(
+            'http://127.0.0.1:'
+            f"{int(os.environ['PRNT_TEST_MAILPIT_HTTP_PORT'])}"
+            '/api/v1/messages',
+            timeout=5,
+        )
+        response.raise_for_status()
+        messages = response.json()['messages']
+        self.assertTrue(any(
+            message['Subject'] == f'Approved article: {title}'
+            and 'SMTP integration body' in message['Snippet']
+            for message in messages
+        ))
 
 
 class ArticleApiTests(TestCase):
@@ -1892,7 +2069,7 @@ class ArticleApiTests(TestCase):
         )
 
     def test_journalist_cannot_retrieve_other_journalists_drafts(self):
-        """Show journalists their own drafts but not another author's drafts."""
+        """Show journalists their drafts but not another author's drafts."""
         other_user = get_user_model().objects.create_user(
             username='other-api-journalist',
             password='test-password',
@@ -2003,7 +2180,7 @@ class ArticleApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
 
     def test_list_detail_and_subscribed_articles_only_return_approved(self):
-        """Limit reader article lists, details, and subscriptions to approved items."""
+        """Limit reader article lists, details, and feeds to approved items."""
         self.authenticate(self.reader)
 
         response = self.client.get(reverse('api-article-list'))
@@ -2084,7 +2261,7 @@ class ArticleApiTests(TestCase):
                 self.assertEqual(response.status_code, 202)
 
     def test_only_journalists_can_create_articles(self):
-        """Allow journalist creation while keeping submitted approval read-only."""
+        """Allow journalist creation while keeping approval read-only."""
         self.authenticate(self.reader)
         response = self.client.post(
             reverse('api-article-list'),

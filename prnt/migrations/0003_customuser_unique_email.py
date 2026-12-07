@@ -6,15 +6,22 @@ from django.db import migrations, models
 
 
 def normalise_emails(apps, schema_editor):
-    """Lowercase emails and store blanks as NULL, refusing duplicates."""
+    """Strip and lowercase emails, storing empty values as NULL.
+
+    Raise ``RuntimeError`` before updating any rows if normalized addresses
+    collide. The error identifies the affected account IDs.
+    """
     user_model = apps.get_model('prnt', 'CustomUser')
     database = schema_editor.connection.alias
     users = user_model.objects.using(database)
     owners = defaultdict(list)
+    blank_ids = []
     for pk, email in users.values_list('pk', 'email'):
         normalised = (email or '').strip().lower()
         if normalised:
             owners[normalised].append(pk)
+        else:
+            blank_ids.append(pk)
     duplicates = {
         email: pks for email, pks in owners.items() if len(pks) > 1
     }
@@ -23,7 +30,7 @@ def normalise_emails(apps, schema_editor):
             'Resolve duplicate account emails before migrating '
             f'(email: user ids): {duplicates}'
         )
-    users.filter(email='').update(email=None)
+    users.filter(pk__in=blank_ids).update(email=None)
     for email, pks in owners.items():
         users.filter(pk=pks[0]).update(email=email)
 

@@ -314,6 +314,27 @@ To run only the application tests, use `python manage.py test prnt`. If a test
 database already exists, investigate before allowing Django to replace it;
 do not use `--noinput` unless it is safe to remove that database.
 
+For an optional local SMTP integration test, start an isolated Mailpit server
+in a separate terminal:
+
+```powershell
+docker run --rm -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
+```
+
+In the activated application terminal, select the disposable SQLite test
+database and run the test against that server:
+
+```powershell
+$env:DB_ENGINE = 'sqlite'
+$env:PRNT_TEST_SMTP_PORT = '1025'
+$env:PRNT_TEST_MAILPIT_HTTP_PORT = '8025'
+python manage.py test prnt.tests.SmtpIntegrationTests
+Remove-Item Env:\PRNT_TEST_SMTP_PORT, Env:\PRNT_TEST_MAILPIT_HTTP_PORT
+```
+
+The test uses only loopback and example addresses. Stop Mailpit with Ctrl+C;
+without both port variables, this optional test is skipped.
+
 Databases created before the app was renamed from `PRNT` to `prnt` have
 migration history under the old label. Do not run migrations against them
 without first backing up and planning the database migration. For disposable
@@ -324,6 +345,8 @@ ignoring case (they are stored lowercase; accounts created without an email
 store NULL). Migration `0003` normalises existing emails and stops with a
 list of user ids if duplicates already exist; fix those accounts, then re-run
 `python manage.py migrate`.
+Migration `0007` also converts legacy whitespace-only email addresses to NULL
+on databases that already applied `0003`.
 
 ## Try the application
 

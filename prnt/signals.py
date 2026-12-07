@@ -195,7 +195,9 @@ def deliver_approved_article(article_id, database):
     """Notify reader subscribers and call the configured approval endpoint.
 
     Missing articles, missing callback tokens, SMTP errors, and HTTP request
-    failures are logged. The callback runs after the approval commits.
+    failures are logged. Delivery is scheduled after approval commits. An SMTP
+    failure does not prevent the callback; a missing article or callback
+    token skips the applicable notification.
     """
     try:
         article = (
