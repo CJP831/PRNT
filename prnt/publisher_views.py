@@ -106,7 +106,7 @@ def publisher_delete(request, pk):
 @login_required
 @publisher_manager_required
 def user_role_list(request):
-    """List accounts with their roles for in-app role management."""
+    """Legacy, unrouted role-management view; role changes are unsupported."""
     return render(request, 'prnt/user_role_list.html', {
         'accounts': CustomUser.objects.order_by('username'),
     })
@@ -115,7 +115,7 @@ def user_role_list(request):
 @login_required
 @publisher_manager_required
 def user_role_update(request, pk):
-    """Change an account's role without using the Django admin."""
+    """Legacy, unrouted role-management view; role changes are unsupported."""
     account = get_object_or_404(CustomUser, pk=pk)
     if account.is_superuser:
         raise PermissionDenied

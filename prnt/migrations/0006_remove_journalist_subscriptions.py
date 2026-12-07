@@ -1,3 +1,5 @@
+"""Remove existing subscription links owned by journalists."""
+
 from django.db import migrations
 
 
@@ -13,6 +15,7 @@ def remove_journalist_subscriptions(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    """Apply the journalist subscription cleanup."""
 
     dependencies = [
         ('prnt', '0005_article_author_and_publisher'),

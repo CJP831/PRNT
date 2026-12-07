@@ -17,7 +17,7 @@
     </p>
     {% if not article.approved %}
         <p><span class="badge">
-            {% if can_publish %}Unpublished{% else %}Awaiting review{% endif %}
+            Awaiting review
         </span></p>
     {% endif %}
     <div>{{ article.content|linebreaks }}</div>
@@ -26,12 +26,6 @@
             <a href="{% url 'article_update' article.pk %}">Edit</a>
             <a href="{% url 'article_delete' article.pk %}">Delete</a>
         </p>
-    {% endif %}
-    {% if can_publish %}
-        <form method="post" action="{% url 'article_publish' article.pk %}">
-            {% csrf_token %}
-            <button type="submit">Publish article</button>
-        </form>
     {% endif %}
 </article>
 {% endblock %}

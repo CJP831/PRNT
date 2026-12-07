@@ -1,15 +1,18 @@
 """Template context helpers for role-aware navigation."""
 
-from .access import is_editor
+from .access import has_editor_role, is_editor
 
 
 def role_navigation(request):
-    """Expose access flags for article review and publisher management."""
+    """Expose review and publisher-management access for navigation.
+
+    Review requires the Editor role; publisher management also permits
+    Editor-group members and superusers.
+    """
     user = request.user
-    can_review_articles = is_editor(user, request)
     return {
-        'can_review_articles': can_review_articles,
+        'can_review_articles': has_editor_role(user),
         'can_manage_publishers': user.is_authenticated and (
-            user.is_superuser or can_review_articles
+            user.is_superuser or is_editor(user, request)
         ),
     }

@@ -2,7 +2,7 @@
 
 from rest_framework.permissions import BasePermission
 
-from .access import is_editor
+from .access import has_editor_role, is_editor
 from .models import CustomUser
 
 
@@ -29,15 +29,15 @@ class IsReader(BasePermission):
 
 
 class IsEditor(BasePermission):
-    """Allow API access to users with the Editor role or group."""
+    """Require the Editor role for article approval, not group membership."""
 
     def has_permission(self, request, view):
         """Check whether the request user is an editor."""
-        return is_editor(request.user, request)
+        return has_editor_role(request.user)
 
 
 class IsEditorOrJournalist(BasePermission):
-    """Allow editors and journalists to perform permitted article actions."""
+    """Allow Editor-role/group members or authors to manage articles."""
 
     def has_permission(self, request, view):
         """Check whether the request user is an editor or journalist."""

@@ -1,3 +1,5 @@
+"""Remove Django admin access from non-superuser accounts."""
+
 from django.db import migrations
 
 
@@ -10,6 +12,7 @@ def revoke_staff(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    """Revoke staff status without altering superusers."""
 
     dependencies = [
         ('prnt', '0003_customuser_unique_email'),

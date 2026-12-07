@@ -3,9 +3,139 @@
 A Django news application with Reader, Editor, and Journalist accounts,
 publisher management, article approval, subscriptions, and a REST API.
 
+For the user guide, open [the generated documentation](docs/_build/html/index.html).
+To rebuild it, first configure `.env` as described below, then run these
+commands from the project directory:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m pip install -r docs\requirements.txt
+python -m sphinx -b html docs docs\_build\html
+```
+
 Readers follow publishers and journalists. Journalists submit articles and
 manage newsletters; editors review articles and manage publishers. The REST
 API provides token-authenticated article access.
+
+## Getting started
+
+The examples below use Windows PowerShell. Run them from the repository root,
+the directory containing `manage.py`.
+
+Choose either a local virtual environment or Docker. Both quick starts use
+SQLite, so no database server is needed. The settings and development server
+are **not suitable for production**: debug mode is enabled, and public
+registration grants the selected role immediately.
+
+### Option 1: Run locally with a virtual environment
+
+1. Install Python 3.12 or newer with `pip`. Create and activate a virtual
+   environment, then install the application dependencies:
+
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   python -m pip install -r requirements.txt
+   ```
+
+   In each new terminal, return to the application directory and activate
+   the environment again. Use `deactivate` when finished.
+
+2. Create your own configuration file if one does not already exist:
+
+   ```powershell
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   ```
+
+3. If `.env` does not already contain your Django secret key, generate one:
+
+   ```powershell
+   python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+   ```
+
+   Open `.env` in a text editor. Paste the generated key after
+   `DJANGO_SECRET_KEY=` (or keep your existing key) and set
+   `DB_ENGINE=sqlite`. Save it without adding quotes or spaces around the
+   values. Leave the optional email and callback settings at their defaults
+   for this quick start.
+
+4. Create the database tables and start the application:
+
+   ```powershell
+   python manage.py migrate
+   python manage.py runserver
+   ```
+
+5. Open `http://127.0.0.1:8000/` and select **Create account**. Stop the
+   server with Ctrl+C. The SQLite database remains in `db.sqlite3` between
+   local runs. Optionally, run `python manage.py createsuperuser` in another
+   activated terminal to create an administrator.
+
+### Option 2: Build and run with Docker
+
+1. Install Docker Desktop (or Docker Engine) and start the Docker daemon.
+   From the application directory, build the image:
+
+   ```powershell
+   docker build -t prnt-news .
+   ```
+
+2. If you have not already configured `.env`, copy the example without
+   overwriting an existing file:
+
+   ```powershell
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   ```
+
+3. If `.env` does not already contain your secret key, generate one using the
+   image; this does not require Python on the host:
+
+   ```powershell
+   docker run --rm --entrypoint python prnt-news -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+   ```
+
+   Open `.env`, paste the key after `DJANGO_SECRET_KEY=`, and set
+   `DB_ENGINE=sqlite`. Use plain, unquoted values with no spaces around `=`;
+   Docker's `--env-file` does not interpret `.env` files exactly like
+   `python-dotenv`. Keep any existing key if you are reusing an existing
+   configuration.
+
+4. Run database migrations and start the server in a disposable container:
+
+   ```powershell
+   docker run --rm -p 127.0.0.1:8001:8000 --env-file .env `
+       -e DB_ENGINE=sqlite prnt-news `
+       sh -c "python manage.py migrate && exec python manage.py runserver 0.0.0.0:8000"
+   ```
+
+5. Open `http://127.0.0.1:8001/` and select **Create account**. Stop the
+   container with Ctrl+C. This example removes the container and its SQLite
+   database when stopped; it does not use the host's database. Do not use it
+   for data you need to keep.
+
+For MariaDB instead, see [MariaDB setup](#mariadb-setup). In Docker, use a
+database host reachable from the container: `127.0.0.1` refers to the
+container itself. Remove `-e DB_ENGINE=sqlite` from the run command and use
+the MariaDB settings in `.env`.
+
+### Secrets and environment variables
+
+- See [`.env.example`](.env.example) for the available configuration values.
+- Each installation needs its own unpredictable `DJANGO_SECRET_KEY`. Never
+  commit or share the key, `.env`, database passwords, email credentials, or
+  API tokens. `.env` is ignored by Git and excluded from the Docker build.
+- For local runs, `python-dotenv` reads `.env` and existing process
+  environment variables take precedence. Clear conflicting process values
+  in the terminal if the file settings appear to be ignored.
+- `docker run --env-file .env` explicitly supplies the file to the container;
+  the file is not copied into the image. An explicit `-e` value overrides
+  the corresponding value from `--env-file`.
+- For MariaDB, create your own database account and password. Real SMTP
+  credentials and the approval callback token are optional; see
+  [Email and approval notifications](#email-and-approval-notifications).
+  To acquire an application API token, use the login example in [API](#api).
+- Changing the Django secret key invalidates signed sessions and tokens such
+  as password-reset links. Retain your own key securely between runs.
 
 ## Design
 
@@ -14,15 +144,16 @@ API provides token-authenticated article access.
 | Role | Can do |
 | --- | --- |
 | Reader | Register, browse approved articles and newsletters, subscribe to publishers and journalists |
-| Journalist | Browse approved content, manage own articles and newsletters, publish independent articles, and see own drafts; subscriptions require a separate Reader account |
+| Journalist | Browse approved content, manage own articles and newsletters, and see own drafts; subscriptions require a separate Reader account |
 | Editor | Review, approve, edit and delete any article, manage newsletters, publishers and profiles |
 
 - Articles start unapproved; only approved articles are visible to readers
   and other journalists.
-- Journalists can publish their own independent articles from the article
-  detail page. Publisher articles go through editor review; assigning a new
-  publisher to an approved article returns it to review.
+- Only users with the Editor role can approve articles, including independent
+  articles. Assigning a new publisher to an approved article returns it to review.
 - Only approved articles can be added to newsletters.
+- Editors and newsletter authors can delete a newsletter from its detail
+  page after confirmation; its articles are preserved.
 - Publication notifies subscribers and, if configured, calls the approval
   endpoint (`/api/approved/`).
 
@@ -32,7 +163,7 @@ API provides token-authenticated article access.
 | --- | --- | --- |
 | Register / log in | `/accounts/register/`, `/accounts/login/` | Everyone |
 | Article list | `/articles/` | All roles (filtered by role) |
-| Article detail | `/articles/<id>/` | All roles; authors can publish their own independent drafts |
+| Article detail | `/articles/<id>/` | All roles, filtered by visibility |
 | Create / edit / delete article | `/articles/new/`, `/articles/<id>/edit/`, `/articles/<id>/delete/` | Journalists (own), editors |
 | Review queue and approve | `/articles/review/` | Editors |
 | Newsletters | `/newsletters/` and its detail, create, edit and delete pages | Role-dependent |
@@ -58,49 +189,6 @@ erDiagram
 Each entity has its own table, and many-to-many relationships use join
 tables to avoid repeating groups. Articles reference a journalist, a
 publisher, or both through foreign keys.
-
-## Prerequisites
-
-- Python 3.12 or newer, with `pip`.
-- MariaDB server and a database account (the default database). SQLite needs
-  no separate server; see "Using SQLite instead" below.
-
-Run the following commands from the `news_app` project directory, which
-contains `manage.py` and `requirements.txt`. The examples use Windows
-PowerShell. If using a virtual environment, activate it in each new terminal.
-
-## Installation and environment
-
-1. Optionally create and activate a virtual environment, then install the
-   dependencies:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-```
-
-2. Copy the example configuration and generate a unique Django secret key.
-   Skip the copy if `.env` already exists and contains settings you want to
-   keep:
-
-```powershell
-Copy-Item .env.example .env
-python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-```
-
-3. Open `.env` and set `DJANGO_SECRET_KEY` to the generated value and
-   `DB_PASSWORD` to the password you choose in the MariaDB setup below. The
-   project uses MariaDB by default; to use SQLite instead, see "Using SQLite
-   instead". Configure email and the approval callback if needed.
-
-`python-dotenv` loads the project-root `.env` when Django starts. See
-[.env.example](.env.example) for the available database, email, and callback
-settings; leave secret values out of the example file.
-
-The repository ignores `.env`; do not commit it or share its contents. Process
-environment variables take precedence over `.env`. Changing the secret key
-invalidates existing signed sessions and tokens such as password-reset links.
 
 ## MariaDB setup
 
@@ -206,19 +294,7 @@ logged warning. SMTP and callback request failures are logged after approval
 is committed. Check the logs and arrange to retry notifications if delivery
 fails.
 
-## Migrate, run, and test
-
-After configuring the database and `DJANGO_SECRET_KEY`, run:
-
-```powershell
-python manage.py migrate
-python manage.py runserver
-```
-
-Open `http://127.0.0.1:8000/` and use **Create account** to register.
-Optionally run `python manage.py createsuperuser` in another terminal to
-create a superuser. The server uses development settings and needs further
-hardening before deployment.
+## Run tests
 
 Run automated tests in another terminal with the same environment activated:
 
@@ -260,9 +336,8 @@ list of user ids if duplicates already exist; fix those accounts, then re-run
 3. As the Reader, open **Subscriptions**, select a publisher and a journalist,
    and save. A journalist needs a separate Reader account to subscribe.
 4. As the Journalist, create an article. Choose **Independent** or one of
-   the publishers associated with your profile. Publish an independent
-   article from its detail page, or ask an Editor to approve a publisher
-   article under **Review articles**.
+   the publishers associated with your profile. Ask an Editor to approve
+   the article under **Review articles**.
 5. Create a newsletter and select approved articles. Articles and newsletters
    can be edited and deleted in the application. Subscribers receive
    publication emails through the configured backend; the default console

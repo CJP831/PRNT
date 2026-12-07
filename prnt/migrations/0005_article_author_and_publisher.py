@@ -1,7 +1,10 @@
+"""Allow articles to reference a journalist, a publisher, or both."""
+
 from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
+    """Replace the exclusive-source constraint with a required-source check."""
 
     dependencies = [
         ('prnt', '0004_revoke_non_superuser_staff'),

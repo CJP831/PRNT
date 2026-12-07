@@ -10,7 +10,7 @@ from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
-from .access import is_editor
+from .access import has_editor_role, is_editor
 from .forms import (
     EditorNewsletterForm,
     JournalistArticleForm,
@@ -38,12 +38,12 @@ def _visible_articles(request):
 
 
 def editor_required(view_func):
-    """Restrict a view to users with the Editor role or group."""
+    """Restrict a view to users with the Editor role."""
 
     @wraps(view_func)
     def wrapped_view(request, *args, **kwargs):
         """Reject non-editors before dispatching to the protected view."""
-        if not is_editor(request.user, request):
+        if not has_editor_role(request.user):
             raise PermissionDenied
         return view_func(request, *args, **kwargs)
 
@@ -113,7 +113,7 @@ def newsletter_list(request):
 @login_required
 @permission_required('prnt.view_newsletter', raise_exception=True)
 def newsletter_detail(request, pk):
-    """Render a newsletter with its approved articles only."""
+    """Render approved articles and show deletion to authorized users."""
     newsletter = get_object_or_404(
         Newsletter.objects.select_related('author').prefetch_related(
             Prefetch(
@@ -129,9 +129,8 @@ def newsletter_detail(request, pk):
             'newsletter': newsletter,
             'can_edit': request.user.has_perm('prnt.change_newsletter'),
             'can_delete': (
-                request.user.role == CustomUser.Role.JOURNALIST
-                and newsletter.author.user_id == request.user.pk
-                and request.user.has_perm('prnt.delete_newsletter')
+                request.user.has_perm('prnt.delete_newsletter')
+                and _can_delete_newsletter(request, newsletter)
             ),
         },
     )
@@ -193,18 +192,29 @@ def newsletter_update(request, pk):
     )
 
 
+def _can_delete_newsletter(request, newsletter):
+    """Allow Editor-role/group members or the newsletter's journalist.
+
+    Callers must also require the Django delete_newsletter permission.
+    """
+    return is_editor(request.user, request) or (
+        request.user.role == CustomUser.Role.JOURNALIST
+        and newsletter.author.user_id == request.user.pk
+    )
+
+
 @login_required
 @permission_required('prnt.delete_newsletter', raise_exception=True)
 @require_http_methods(['GET', 'POST'])
 def newsletter_delete(request, pk):
-    """Allow a journalist to delete their own newsletter."""
+    """Confirm and delete a newsletter for an editor or its author.
+
+    GET shows confirmation; POST deletes the newsletter, not its articles.
+    """
     newsletter = get_object_or_404(
         Newsletter.objects.select_related('author'), pk=pk
     )
-    if (
-        request.user.role != CustomUser.Role.JOURNALIST
-        or newsletter.author.user_id != request.user.pk
-    ):
+    if not _can_delete_newsletter(request, newsletter):
         raise PermissionDenied
     if request.method == 'POST':
         newsletter.delete()
@@ -229,7 +239,7 @@ def article_list(request):
         'prnt/article_list.html',
         {
             'articles': articles.order_by('-created_at'),
-            'can_review': is_editor(request.user, request),
+            'can_review': has_editor_role(request.user),
             'can_create': (
                 request.user.role == CustomUser.Role.JOURNALIST
                 and request.user.has_perm('prnt.add_article')
@@ -273,13 +283,6 @@ def article_detail(request, pk):
         {
             'article': article,
             'can_manage': _can_manage_article(request, article),
-            'can_publish': (
-                request.user.role == CustomUser.Role.JOURNALIST
-                and article.author_id is not None
-                and article.author.user_id == request.user.pk
-                and article.publisher_id is None
-                and not article.approved
-            ),
         },
     )
 
@@ -337,20 +340,14 @@ def article_update(request, pk):
 
 
 @login_required
+@editor_required
 @require_POST
 @transaction.atomic
 def article_publish(request, pk):
-    """Publish the journalist's independent article, once, via POST."""
+    """Allow editors to approve an article through the legacy publish route."""
     article = get_object_or_404(
         Article.objects.select_for_update(), pk=pk
     )
-    if (
-        request.user.role != CustomUser.Role.JOURNALIST
-        or article.author_id is None
-        or article.author.user_id != request.user.pk
-        or article.publisher_id is not None
-    ):
-        raise PermissionDenied
     if not article.approved:
         article.approved = True
         article.save(update_fields=['approved'])
@@ -376,7 +373,7 @@ def article_delete(request, pk):
 @login_required
 @editor_required
 def article_review_list(request):
-    """List unapproved articles for users with the Editor role or group."""
+    """List unapproved articles for users with the Editor role."""
     articles = Article.objects.filter(approved=False).select_related(
         'author',
         'publisher',
@@ -392,7 +389,7 @@ def article_review_list(request):
 @editor_required
 @require_POST
 def article_approve(request, pk):
-    """Approve a pending article and return to the review list."""
+    """Approve a pending article as an Editor and return to the review list."""
     article = get_object_or_404(Article, pk=pk, approved=False)
     article.approved = True
     article.save(update_fields=['approved'])

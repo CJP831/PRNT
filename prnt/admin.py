@@ -3,6 +3,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
+from .access import has_editor_role
 from .models import (
     Article,
     CustomUser,
@@ -13,8 +14,20 @@ from .models import (
 )
 
 admin.site.register(
-    [Article, Editor, Journalist, Newsletter, Publisher]
+    [Editor, Journalist, Newsletter, Publisher]
 )
+
+
+@admin.register(Article)
+class ArticleAdmin(admin.ModelAdmin):
+    """Restrict changes to article approval to users with the Editor role."""
+
+    def get_readonly_fields(self, request, obj=None):
+        """Prevent non-Editor roles, including superusers, editing approval."""
+        readonly = super().get_readonly_fields(request, obj)
+        if not has_editor_role(request.user):
+            return (*readonly, 'approved')
+        return readonly
 
 
 @admin.register(CustomUser)

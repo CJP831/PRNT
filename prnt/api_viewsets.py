@@ -27,7 +27,11 @@ class ArticleViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'put', 'delete', 'head', 'options']
 
     def get_permissions(self):
-        """Select permissions according to the requested viewset action."""
+        """Require authentication and apply action-specific role checks.
+
+        Approval requires the Editor role, while update and deletion also
+        permit Editor-group members or the article's journalist author.
+        """
         role_permissions = {
             'create': [IsJournalist],
             'update': [IsEditorOrJournalist],
@@ -77,7 +81,7 @@ class ArticleViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'])
     def approve(self, request, pk=None):
-        """Approve an article and return its serialized representation."""
+        """Approve an article as an Editor and return its representation."""
         article = get_object_or_404(self.get_queryset(), pk=pk)
         if not article.approved:
             article.approved = True
